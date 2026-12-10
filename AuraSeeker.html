@@ -1,0 +1,588 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unseen Hue</title>
+<style>
+  :root {
+    --bg: #26282d;
+    --slate: #4d5c66;
+    --band: #dcdcdd;
+    --ink: #000;
+    --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --acc: #aaf6f3;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: auto; }
+  body { margin: 0; background: var(--bg); color: #fff; font: 16px/1.4 var(--font); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  button { font: inherit; }
+  .wrap { width: min(1323px, calc(100% - 32px)); margin: 0 auto; }
+  .page { display: none; min-height: 100vh; position: relative; }
+  .page.on { display: block; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Page backgrounds ---------- */
+  .bg-olive  { background: linear-gradient(180deg, #a2a577 0, #26282d 700px) no-repeat, var(--bg); }
+  .bg-mauve  { background: linear-gradient(180deg, #7e677a 0, #26282d 850px) no-repeat, var(--bg); }
+  .bg-slate  { background: linear-gradient(180deg, #26282d 0, #26282d 18%, #4d5c66 100%); }
+
+  /* ---------- Nav ---------- */
+  .nav-wrap { padding-top: 53px; }
+  .nav { background: #fefefed6; color: #000; height: 57px; display: flex; align-items: center; padding: 0 69px; gap: 72px; }
+  .nav a { font-size: 24px; text-decoration: none; color: #000; padding: 4px 0; pointer-events: none; cursor: default; }
+  .nav a:hover { text-decoration: underline; }
+  .nav a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
+  .brand { margin-left: auto; margin-right: 20px; display: flex; align-items: center; gap: 4px; font-style: italic; font-size: 16px; }
+  .logo { width: 26px; height: 26px; background: #000; display: grid; place-items: center; }
+  .logo i { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(#e7e3f2, #b9c9e8, #e9d2e4, #efe2a8, #e7e3f2); position: relative; }
+  .logo i::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #000; }
+
+  /* ---------- Glass ---------- */
+  .glass { position: relative; isolation: isolate; }
+  .glass::before { content: ""; position: absolute; inset: 0; background: #ffffff66; filter: blur(7.5px); z-index: -2; }
+  .glass::after  { content: ""; position: absolute; inset: 0; background: #ffffff2e; border: 1px solid #ffffff59; z-index: -1; }
+  a.glass { display: block; text-decoration: none; color: #fff; }
+  a.glass:hover::after { background: #ffffff40; }
+
+  /* ---------- Type helpers ---------- */
+  h1, h2, h3, p { margin: 0; }
+  .big { font-weight: 700; font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.1; }
+  .big em, .it { font-style: italic; }
+  .h40 { font-weight: 700; font-size: clamp(1.7rem, 3.2vw, 2.5rem); line-height: 1.2; }
+  .sub { font-weight: 700; font-size: 20px; }
+  .note { font-style: italic; font-size: 16px; }
+  .note-row { display: flex; gap: 22px; align-items: flex-start; margin-top: 16px; padding-left: 10px; }
+  .note-row svg { flex: none; margin-top: 4px; }
+
+  /* ---------- Buttons ---------- */
+  .wbtn { display: flex; align-items: center; justify-content: center; background: #fff; color: #000; border: 2px solid transparent; font-size: 16px; min-height: 38px; padding: 6px 12px; cursor: pointer; text-decoration: none; }
+  .wbtn[aria-pressed="true"] { border-color: #000; }
+  .wbtn:hover { background: #f1f1f1; }
+  .wbtn:focus-visible, .upload:focus-within, .opt:focus-visible { outline: 3px solid #53c3ff; outline-offset: 2px; }
+  .upload { position: relative; width: min(656px, 100%); }
+  .upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+  /* ================= HOME ================= */
+  .hero { background: linear-gradient(#26282d 0%, #26282d 39%, #4d5c66 100%); padding-bottom: 120px; }
+  .hero-body { text-align: center; padding-top: 112px; }
+  .hero h1 { font: italic 700 clamp(2.3rem, 6.4vw, 4rem) var(--font); color: #ffffff73; -webkit-text-stroke: 1px #ffffffb3; letter-spacing: 0; }
+  .grad { position: relative; display: inline-block; color: transparent; -webkit-text-stroke: 0; background: linear-gradient(90deg, #ddd37cd6 30%, #aaf6f3d6 62%, #f793cfd6 100%); -webkit-background-clip: text; background-clip: text; }
+  .grad::before { content: attr(data-t); position: absolute; inset: 0; z-index: -1; filter: blur(4px); background: inherit; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p.tag { font-size: 24px; margin-top: 4px; }
+  .cards2 { display: flex; justify-content: center; gap: clamp(20px, 10vw, 148px); margin-top: 72px; flex-wrap: wrap; }
+  .card-lg { width: 377px; max-width: 100%; height: 193px; padding: 52px 20px 0; text-align: center; font-size: 24px; }
+  .card-lg svg { display: block; margin: 28px auto 0; }
+  .band { background: var(--band); padding: 122px 0; }
+  .faq { background: var(--bg); width: min(1134px, calc(100% - 32px)); margin: 0 auto; padding: 50px clamp(20px, 7vw, 87px) 44px; }
+  .faq h2 { font-size: 32px; margin-bottom: 26px; }
+  .faq details { margin-bottom: 18px; }
+  .faq summary { font-weight: 700; font-size: 20px; text-decoration: underline; cursor: pointer; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq details p { margin-top: 8px; max-width: 70ch; color: #ffffffd9; }
+  .feat { background: linear-gradient(#4d5c66 0%, #26282d 80%); padding: 150px 0 110px; }
+  .feat-grid { width: min(1116px, calc(100% - 32px)); margin: 0 auto; display: grid; grid-template-columns: repeat(3, 300px); justify-content: space-between; gap: 32px; }
+  .feat-card { min-height: 408px; padding: 38px 48px; text-align: center; max-width: 100%; }
+  .feat-card h3 { font-size: 24px; margin-bottom: 52px; }
+  .feat-card p + p { margin-top: 20px; }
+  footer { background: var(--band); color: #000; padding: 52px 0 120px; }
+  .foot { width: min(1218px, calc(100% - 32px)); margin: 0 auto; display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; }
+  .foot b { font-size: 24px; display: block; margin-bottom: 14px; }
+  .foot p { font-size: 20px; }
+  .foot .tagline { max-width: 440px; margin-top: 46px; }
+
+  /* ================= HELPER ================= */
+  .head { padding-top: 56px; }
+  .head .sub { margin-top: 12px; }
+  .pan { margin-top: 56px; padding: 36px clamp(16px, 3vw, 40px); }
+  .pan + .pan { margin-top: 38px; }
+  .views { display: flex; justify-content: center; gap: clamp(20px, 6vw, 90px); flex-wrap: wrap; }
+  .vcard { width: 400px; max-width: 100%; background: #d9d9d9; color: #000; }
+  .vcard canvas { display: block; width: 100%; height: auto; background: #fff; }
+  .vcard .cap { padding: 5px 18px; min-height: 29px; font-size: 16px; }
+  .vcard .cap.big20 { font-size: 20px; }
+  .ctrl { display: grid; grid-template-columns: 285px 1fr; gap: clamp(24px, 5vw, 70px) ; padding: 6px clamp(0px, 3vw, 40px); }
+  .ctrl h3, .upl h3 { font-size: 20px; margin-bottom: 14px; }
+  .stack { display: grid; gap: 16px; }
+  .stack .wbtn { min-height: 26px; padding: 2px 8px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 42px; margin-top: 28px; }
+  .row2 .wbtn { min-height: 38px; }
+  .modes { margin-top: 20px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; margin: 10px 0 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: #e6e6e6; }
+  input[type=range]::-moz-range-track { height: 2px; background: #e6e6e6; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #000; margin-top: -6.5px; border: 0; }
+  input[type=range]::-moz-range-thumb { width: 15px; height: 15px; border-radius: 50%; background: #000; border: 0; }
+  input[type=range]:focus-visible { outline: 3px solid #53c3ff; outline-offset: 4px; }
+  .upl { padding: 4px clamp(0px, 3vw, 40px); }
+  .upl p { margin-bottom: 14px; }
+  .upl .acts { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .status { min-height: 1.4em; margin-top: 10px; color: #ffd98a; font-size: 14px; }
+  #save { text-decoration: underline; color: #fff; font-size: 16px; }
+
+  /* ================= AURA ================= */
+  .chips { display: flex; gap: 17px; margin: 18px 0 0 74px; flex-wrap: wrap; }
+  .chips i { display: block; width: 68px; height: 39px; }
+  .takes { margin-top: 100px; padding: 45px 24px 66px; text-align: center; }
+  .takes .wbtn { width: 344px; max-width: 100%; margin: 0 auto 32px; min-height: 53px; font-weight: 700; font-size: 24px; }
+  .takes p { font-style: italic; font-weight: 700; font-size: 20px; }
+
+  /* ================= QUIZ ================= */
+  .opts { display: grid; grid-template-columns: repeat(3, 346px); justify-content: space-between; gap: 24px; margin-top: 32px; padding: 0 20px; }
+  .opt { display: block; background: #d9d9d9; color: #000; border: 0; padding: 0; text-align: center; cursor: pointer; max-width: 100%; }
+  .opt svg { display: block; width: 100%; height: auto; }
+  .opt span { display: flex; align-items: center; justify-content: center; min-height: 53px; padding: 6px 40px; }
+  .opt[aria-pressed="true"] { outline: 4px solid #fff; outline-offset: 3px; box-shadow: 0 0 22px #ffffffa0; }
+  .nav2 { display: flex; justify-content: space-between; margin: 66px 20px 0; gap: 16px; }
+  .nav2 .glass { width: 344px; max-width: 48%; height: 54px; display: flex; align-items: center; justify-content: center; gap: 28px; font-weight: 700; font-size: 24px; border: 0; background: none; cursor: pointer; color: #fff; padding: 0; }
+  .nav2 .glass svg { flex: none; }
+  .hint { text-align: center; min-height: 1.5em; margin-top: 18px; color: #fff; }
+
+  /* ================= RESULT ================= */
+  .res-head { padding-top: 56px; }
+  .res-head .lead { font-size: 24px; margin-left: 6px; }
+  .res-title { font: italic 700 clamp(3.4rem, 9vw, 6rem)/1.1 var(--font); color: var(--acc); -webkit-text-stroke: 2px #ffffff80; text-shadow: 0 0 16px var(--acc); margin: 4px 0 10px; }
+  .pair { display: flex; gap: clamp(24px, 5vw, 68px); align-items: center; flex-wrap: wrap; }
+  .pair .a { flex: 662 1 300px; max-width: 662px; }
+  .pair .b { flex: 479 1 240px; max-width: 479px; }
+  .pair canvas { display: block; width: 100%; height: auto; }
+  .pair .cap { background: #d9d9d9; color: #000; font-weight: 700; font-size: 20px; text-align: center; min-height: 53px; display: flex; align-items: center; justify-content: center; padding: 6px 12px; }
+  .mean { margin-top: 82px; font-size: clamp(2rem, 4vw, 3rem); font-weight: 700; }
+  .meanbox { margin: 28px 0 90px; padding: 36px clamp(20px, 4vw, 46px) 56px; }
+  .meanbox h3 { font: 700 36px var(--font); color: #ffffff; -webkit-text-stroke: 1.5px var(--acc); letter-spacing: .5px; margin-bottom: 18px; }
+  .meanbox p.d { font-weight: 700; font-size: 20px; }
+  .meanbox .refs { color: #ffffffb3; font-size: 20px; margin-top: 30px; }
+  .meanbox .refs p + p { margin-top: 20px; }
+  .again { display: inline-block; margin-top: 22px; color: #fff; }
+
+  /* ================= LEARN / ABOUT ================= */
+  .slab { margin-top: 92px; padding: 70px clamp(20px, 6vw, 90px); display: flex; align-items: center; justify-content: space-between; gap: 48px; flex-wrap: wrap; }
+  .slab .txt { flex: 1 1 340px; max-width: 610px; }
+  .slab .txt p { font-weight: 700; font-size: 16px; }
+  .slab .txt p.reg { font-weight: 400; margin-top: 26px; }
+  .iris { width: min(364px, 100%); aspect-ratio: 1; background: #000; display: grid; place-items: center; }
+  .iris i { width: 82%; aspect-ratio: 1; border-radius: 50%; background:
+      radial-gradient(circle, #000 0 20%, transparent 21%),
+      repeating-conic-gradient(from 0deg, #0000 0 2.5deg, #00000030 2.5deg 3.2deg),
+      conic-gradient(from 20deg, #c7d3ea, #e7c9dc 28%, #f4d6d9 45%, #e8e0b9 70%, #c9d9e9 100%); }
+  .polaroid { flex: 0 1 561px; background: #f4f4f1; padding: 5.5% 7% 11%; box-shadow: 0 4px 10px #0006; border-radius: 6px; width: 100%; }
+  .polaroid .ph { background: linear-gradient(135deg, #2a2a2e, #4a4a52); aspect-ratio: 4/3; display: grid; place-items: center; color: #ffffffb0; font-size: 14px; text-align: center; padding: 16px; }
+  .about-txt { flex: 1 1 340px; max-width: 412px; }
+  .about-txt h1 { margin-bottom: 26px; }
+  .about-txt p { font-weight: 700; }
+
+  /* ================= Responsive ================= */
+  @media (max-width: 980px) {
+    .nav { padding: 0 24px; gap: 36px; }
+    .feat-grid { grid-template-columns: 1fr; justify-items: center; }
+    .feat-card { width: 300px; }
+    .opts { grid-template-columns: 1fr; justify-items: center; padding: 0; }
+    .opt { width: 346px; }
+    .ctrl { grid-template-columns: 1fr; }
+    .chips { margin-left: 0; }
+  }
+  @media (max-width: 640px) {
+    .nav-wrap { padding-top: 16px; }
+    .nav { gap: 20px; padding: 0 16px; height: 52px; }
+    .nav a { font-size: 17px; }
+    .brand span { display: none; }
+    .hero-body { padding-top: 64px; }
+    .band { padding: 64px 0; }
+    .feat { padding: 80px 0; }
+    .row2 { grid-template-columns: 1fr; gap: 14px; }
+    .pan { padding: 24px 14px; }
+    .meanbox h3 { font-size: 28px; }
+    .slab { padding: 32px 18px; margin-top: 48px; }
+    .nav2 .glass { font-size: 18px; gap: 12px; }
+    footer { padding-bottom: 60px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Shared header -->
+<div class="nav-wrap"><div class="wrap">
+  <nav class="nav" aria-label="Main">
+    <a href="#home" data-nav="home">Home</a>
+    <a href="#learn" data-nav="learn">Learn</a>
+    <a href="#about" data-nav="about">About</a>
+    <a class="brand" href="#home" style="text-decoration:none;font-size:16px"><span class="logo"><i></i></span><span>Unseen Hue</span></a>
+  </nav>
+</div></div>
+
+<!-- ================= HOME ================= -->
+<main id="home" class="page" data-title="Unseen Hue" data-nav="home">
+  <section class="hero">
+    <div class="wrap hero-body">
+      <h1>Do you wanna see <span class="grad" data-t="colors?">colors?</span></h1>
+      <p class="tag">Explore the unseen hue.</p>
+      <div class="cards2">
+        <a class="glass card-lg" href="#helper">Color Vision Helper<svg width="57" height="43" viewBox="0 0 57 43" fill="none" stroke="#fff" stroke-width="1.5" aria-hidden="true"><path d="M2 41 L54 3 M34 3 H54 V23"/></svg></a>
+        <a class="glass card-lg" href="#aura">Aura Seeker<svg width="57" height="43" viewBox="0 0 57 43" fill="none" stroke="#fff" stroke-width="1.5" aria-hidden="true"><path d="M2 41 L54 3 M34 3 H54 V23"/></svg></a>
+      </div>
+    </div>
+  </section>
+  <section class="band">
+    <div class="faq">
+      <h2>FAQ</h2>
+      <details><summary>Is Unseen Hue free to use?</summary><p>Yes. Every feature on the site is free to use.</p></details>
+      <details><summary>Do I need to create an account to use the website?</summary><p>No. There is nothing to sign up for. Open a page and start using it.</p></details>
+      <details><summary>Does the simulation show exactly how color-blind people see?</summary><p>It is a close scientific approximation, not an exact copy. Color vision varies from person to person, so treat it as a guide to which colors are likely to be confused.</p></details>
+      <details><summary>How does Aura Seeker determine my result?</summary><p>You answer a short question about how you react to a challenge, and each answer maps to an aura color and personality description. It is for fun, not a psychological test.</p></details>
+    </div>
+  </section>
+  <section class="feat">
+    <div class="feat-grid">
+      <a class="glass feat-card" href="#helper"><h3>Image Simulation</h3><p>Upload your image and discover how it appears through different types of color blindness.</p><p>Explore how colors transform and experience the world from a different perspective.</p></a>
+      <a class="glass feat-card" href="#learn"><h3>Types of Color Blindness</h3><p>Discover the different types of color blindness and how they affect the way people see and distinguish colors.</p><p>Learn more about the differences in color perception and understand that not everyone experiences colors the same way.</p></a>
+      <a class="glass feat-card" href="#learn"><h3>How to use</h3><p>Not sure where to start? Get to know the features available on Unseen Hue and learn how to explore each one.</p><p>A simple guide to help you navigate the website and make the most of your experience.</p></a>
+    </div>
+  </section>
+</main>
+
+<!-- ================= COLOR VISION HELPER ================= -->
+<main id="helper" class="page bg-mauve" data-title="Color Vision Helper – Unseen Hue" data-nav="">
+  <div class="wrap">
+    <header class="head">
+      <h1 class="h40">Color Vision Helper</h1>
+      <p class="sub">See an image the way a color-blind person sees it, or shift its colors so they are easier to tell apart.</p>
+      <div class="note-row">
+        <svg width="29" height="29" viewBox="0 0 29 29" fill="none" stroke="#fff" aria-hidden="true"><path d="M2 27 L27 2 M12 2 H27 V17"/></svg>
+        <p class="note">About 1 in 12 men and 1 in 200 women have some form of color blindness. A chart or poster that relies on red versus green alone can be unreadable to them.</p>
+      </div>
+    </header>
+
+    <section class="glass pan" aria-label="Comparison">
+      <div class="views">
+        <figure class="vcard" style="margin:0"><canvas id="orig" width="720" height="540" role="img" aria-label="Original image"></canvas><figcaption class="cap big20">Original</figcaption></figure>
+        <figure class="vcard" style="margin:0"><canvas id="out" width="720" height="540" role="img" aria-label="Processed image"></canvas><figcaption class="cap" id="cap">Adjusted</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="glass pan" aria-label="Controls">
+      <div class="ctrl">
+        <div>
+          <h3 id="lblType">Types Of Color Blindness</h3>
+          <div class="stack" role="group" aria-labelledby="lblType" id="typeSeg">
+            <button type="button" class="wbtn" data-v="deutan" aria-pressed="true">Green Blind</button>
+            <button type="button" class="wbtn" data-v="tritan" aria-pressed="false">Blue Blind</button>
+            <button type="button" class="wbtn" data-v="protan" aria-pressed="false">Red Blind</button>
+          </div>
+        </div>
+        <div>
+          <h3><label for="sev">Severity <span id="sevOut">80%</span></label></h3>
+          <input id="sev" type="range" min="0" max="100" value="80">
+          <div class="row2" role="group" aria-label="Sample image" id="sampleSeg">
+            <button type="button" class="wbtn" data-v="dots" aria-pressed="true">Dots</button>
+            <button type="button" class="wbtn" data-v="chart" aria-pressed="false">Chart</button>
+          </div>
+          <div class="row2 modes" role="group" aria-label="Mode" id="modeSeg">
+            <button type="button" class="wbtn" data-v="assist" aria-pressed="true">Make it clearer</button>
+            <button type="button" class="wbtn" data-v="sim" aria-pressed="false">What they see</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="glass pan" aria-label="Upload">
+      <div class="upl">
+        <h3 class="it">Upload your own image</h3>
+        <p>Helps you see the colors you want to see</p>
+        <div class="acts">
+          <label class="wbtn upload" for="photo"><span>Take photo or upload</span><input id="photo" type="file" accept="image/*"></label>
+          <a id="save" href="#helper" download="unseen-hue-result.png" hidden>Save result</a>
+        </div>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <div style="height:90px"></div>
+  </div>
+</main>
+
+<!-- ================= AURA SEEKER ================= -->
+<main id="aura" class="page bg-olive" data-title="Aura Seeker – Unseen Hue" data-nav="">
+  <div class="wrap">
+    <header class="head">
+      <h1 class="h40">Curious about your <em>aura</em> color?</h1>
+      <p class="sub">Jump into a few fun questions, maybe you’re a red person!</p>
+      <div class="note-row">
+        <svg width="29" height="29" viewBox="0 0 29 29" fill="none" stroke="#fff" aria-hidden="true"><path d="M2 27 L27 2 M12 2 H27 V17"/></svg>
+        <div><p class="note">Every shade tells a story :)</p>
+          <div class="chips" style="margin:14px 0 0" aria-hidden="true"><i style="background:#ff6363"></i><i style="background:#53c3ff"></i><i style="background:#ffe368"></i><i style="background:#a3ff4d"></i><i style="background:#ff6fdb"></i><i style="background:#a64dff"></i></div></div>
+      </div>
+    </header>
+    <section class="glass takes">
+      <a class="wbtn" href="#quiz">Take Test</a>
+      <p>Ready to meet your energy? Discover the colors that truly represent your aura in just a few clicks!</p>
+    </section>
+  </div>
+</main>
+
+<!-- ================= QUIZ ================= -->
+<main id="quiz" class="page bg-olive" data-title="Aura Seeker question – Unseen Hue" data-nav="">
+  <div class="wrap">
+    <header class="head"><h1 class="h40">When you face a challenge, <em>how do you usually react?</em></h1></header>
+    <div class="opts" role="group" aria-label="Choose one answer" id="opts">
+      <button class="opt" type="button" data-r="blue" aria-pressed="false">
+        <svg viewBox="0 0 346 231" role="img" aria-label="Illustration: a person breathing calmly under a blue sky"><defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c74d4"/><stop offset="1" stop-color="#7cc1f2"/></linearGradient></defs><rect width="346" height="231" fill="url(#g1)"/><ellipse cx="270" cy="60" rx="46" ry="12" fill="#ffffffb0"/><path d="M60 231 L92 128 Q173 100 254 128 L286 231Z" fill="#b6df2f"/><path d="M92 135 L40 178 L60 190 L120 160Z M254 135 L306 178 L286 190 L226 160Z" fill="#a4cf22"/><rect x="156" y="100" width="34" height="34" fill="#e9bf9c"/><circle cx="173" cy="74" r="28" fill="#f0c9a8"/><path d="M143 72 Q146 40 176 42 Q204 44 203 72 Q196 54 176 54 Q156 54 143 72Z" fill="#3a2a22"/><path d="M165 80 q8 5 16 0" stroke="#7a4a3a" stroke-width="2" fill="none"/></svg>
+        <span>Take a deep breath and think before making a decision</span></button>
+      <button class="opt" type="button" data-r="red" aria-pressed="false">
+        <svg viewBox="0 0 346 231" role="img" aria-label="Illustration: a person pushing a boulder up a hill at sunset"><defs><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d2b3b"/><stop offset=".6" stop-color="#b86a58"/><stop offset="1" stop-color="#f1a56a"/></linearGradient></defs><rect width="346" height="231" fill="url(#g2)"/><path d="M0 231 L0 150 Q60 120 130 135 Q190 150 240 110 L346 90 L346 231Z" fill="#2a1d22"/><circle cx="160" cy="92" r="42" fill="#3a2a2a"/><circle cx="150" cy="82" r="30" fill="#4a3535"/><path d="M196 142 l8 -22 l6 2 l-4 22 l8 14 l-6 4Z M204 118 l-10 -6" fill="#120c10"/><circle cx="206" cy="112" r="5" fill="#120c10"/></svg>
+        <span>Face it head-on and find the way to overcome it</span></button>
+      <button class="opt" type="button" data-r="green" aria-pressed="false">
+        <svg viewBox="0 0 346 231" role="img" aria-label="Illustration: a person standing before a chalkboard covered in question marks"><rect width="346" height="231" fill="#34363b"/><g fill="none" stroke="#e8e8e8" stroke-width="1.6" opacity=".85"><path d="M30 120 C60 20 150 30 120 100 S40 190 120 200 S250 160 230 90 S300 30 330 110"/><path d="M60 180 C100 60 220 40 250 140 S160 210 100 160 S130 70 200 90"/><path d="M20 70 C90 140 200 20 300 90"/></g><g fill="#fff" font-family="Helvetica, Arial" font-weight="700"><text x="24" y="52" font-size="30">?</text><text x="80" y="38" font-size="22">?</text><text x="250" y="48" font-size="34">?</text><text x="306" y="84" font-size="26">?</text><text x="20" y="150" font-size="26">?</text><text x="296" y="170" font-size="32">?</text><text x="60" y="215" font-size="22">?</text><text x="220" y="212" font-size="26">?</text></g><rect x="152" y="86" width="42" height="64" rx="8" fill="#d6d8de"/><circle cx="173" cy="74" r="14" fill="#3a2a22"/><rect x="156" y="148" width="34" height="83" fill="#2a3040"/></svg>
+        <span>Take a step back to reflect and understand the situation</span></button>
+    </div>
+    <p class="hint" id="hint" role="status" aria-live="polite"></p>
+    <div class="nav2">
+      <a class="glass" href="#aura"><svg width="14" height="23" viewBox="0 0 14 23" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M12 1 L2 11.5 L12 22"/></svg>Go back</a>
+      <button type="button" class="glass" id="next">Next<svg width="14" height="23" viewBox="0 0 14 23" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M2 1 L12 11.5 L2 22"/></svg></button>
+    </div>
+    <div style="height:90px"></div>
+  </div>
+</main>
+
+<!-- ================= RESULTS ================= -->
+<main id="result-blue" class="page" data-title="Your aura is Blue – Unseen Hue" data-nav="" data-type="tritan" data-who="blue-blind" style="--acc:#aaf6f3">
+  <div class="wrap">
+    <header class="res-head"><p class="lead">Your aura color is...</p><h1 class="res-title">Blue !</h1></header>
+    <div class="pair"><figure class="a" style="margin:0"><canvas class="art-adj" width="662" height="331" role="img" aria-label="Illustration adjusted for blue-blind viewers"></canvas><figcaption class="cap">Adjusted for blue-blind viewers at 100%</figcaption></figure>
+      <figure class="b" style="margin:0"><canvas class="art-org" width="662" height="331" role="img" aria-label="Original illustration"></canvas><figcaption class="cap">Original</figcaption></figure></div>
+    <h2 class="mean">What does it <em>mean</em>?</h2>
+    <section class="glass meanbox"><h3>The Calm Soul</h3>
+      <p class="d">You have a calm and thoughtful personality. Like the blue sky and gentle ocean, you make people around you feel safe and comfortable. You are patient, think carefully before making decisions, and prefer peace over conflict. When life gets difficult, you take time to understand your feelings and find your inner peace. Your greatest strength is staying calm and bringing positive energy to others.</p>
+      <div class="refs"><p>Valdez, P., &amp; Mehrabian, A. (1994). Effects of color on emotions. Journal of experimental psychology: General, 123(4), 394.</p><p>Jonauskaite, D., &amp; Mohr, C. (2025). Do we feel colours? A systematic review of 128 years of psychological research linking colours and emotions. Psychonomic Bulletin &amp; Review, 32(4), 1457-1486.</p></div></section>
+  </div>
+</main>
+
+<main id="result-green" class="page" data-title="Your aura is Green – Unseen Hue" data-nav="" data-type="deutan" data-who="green-blind" style="--acc:#a3ff4d">
+  <div class="wrap">
+    <header class="res-head"><p class="lead">Your aura color is...</p><h1 class="res-title">Green !</h1></header>
+    <div class="pair"><figure class="a" style="margin:0"><canvas class="art-adj" width="662" height="331" role="img" aria-label="Illustration adjusted for green-blind viewers"></canvas><figcaption class="cap">Adjusted for green-blind viewers at 100%</figcaption></figure>
+      <figure class="b" style="margin:0"><canvas class="art-org" width="662" height="331" role="img" aria-label="Original illustration"></canvas><figcaption class="cap">Original</figcaption></figure></div>
+    <h2 class="mean">What does it <em>mean</em>?</h2>
+    <section class="glass meanbox"><h3>The Thoughtful Observer</h3>
+      <p class="d">You like to step back, take in the whole picture and understand a situation before you act. People trust your steady judgment, and you are often the one who notices what others miss. Like a forest after rain, you bring balance and growth to the people around you.</p>
+      <div class="refs"><p>Valdez, P., &amp; Mehrabian, A. (1994). Effects of color on emotions. Journal of experimental psychology: General, 123(4), 394.</p><p>Jonauskaite, D., &amp; Mohr, C. (2025). Do we feel colours? A systematic review of 128 years of psychological research linking colours and emotions. Psychonomic Bulletin &amp; Review, 32(4), 1457-1486.</p></div></section>
+  </div>
+</main>
+
+<main id="result-red" class="page" data-title="Your aura is Red – Unseen Hue" data-nav="" data-type="protan" data-who="red-blind" style="--acc:#ff6363">
+  <div class="wrap">
+    <header class="res-head"><p class="lead">Your aura color is...</p><h1 class="res-title">Red !</h1></header>
+    <div class="pair"><figure class="a" style="margin:0"><canvas class="art-adj" width="662" height="331" role="img" aria-label="Illustration adjusted for red-blind viewers"></canvas><figcaption class="cap">Adjusted for red-blind viewers at 100%</figcaption></figure>
+      <figure class="b" style="margin:0"><canvas class="art-org" width="662" height="331" role="img" aria-label="Original illustration"></canvas><figcaption class="cap">Original</figcaption></figure></div>
+    <h2 class="mean">What does it <em>mean</em>?</h2>
+    <section class="glass meanbox"><h3>The Bold Spark</h3>
+      <p class="d">You meet challenges head-on and turn effort into momentum. You are energetic, determined and passionate, and your drive inspires the people around you to keep going. Your greatest strength is refusing to give up when things get hard.</p>
+      <div class="refs"><p>Valdez, P., &amp; Mehrabian, A. (1994). Effects of color on emotions. Journal of experimental psychology: General, 123(4), 394.</p><p>Jonauskaite, D., &amp; Mohr, C. (2025). Do we feel colours? A systematic review of 128 years of psychological research linking colours and emotions. Psychonomic Bulletin &amp; Review, 32(4), 1457-1486.</p></div></section>
+  </div>
+</main>
+
+<!-- ================= LEARN ================= -->
+<main id="learn" class="page bg-slate" data-title="Learn – Unseen Hue" data-nav="learn">
+  <div class="wrap">
+    <section class="glass slab">
+      <div class="txt">
+        <h1 class="big" style="margin-bottom:34px">Are you <em>aware?</em></h1>
+        <p>Unseen Hue is an interactive website designed to help people explore colors beyond what meets the eye. We created this platform to raise awareness about color blindness and make color experiences more accessible and enjoyable for everyone. Through interactive features, users can learn about different types of color vision, explore their personality through colors, and discover how colors may appear differently to each individual.</p>
+        <p class="reg">Whether you want to understand your color vision or simply discover something new about yourself, Unseen Hue is here to help you see colors from a different perspective.</p>
+      </div>
+      <div class="iris" role="img" aria-label="Illustration of a human iris"><i></i></div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= ABOUT ================= -->
+<main id="about" class="page bg-slate" data-title="About – Unseen Hue" data-nav="about">
+  <div class="wrap">
+    <section class="glass slab" style="padding-top:72px;padding-bottom:72px">
+      <div class="polaroid"><div class="ph">Team photo placeholder.<br>Replace with your own picture.</div></div>
+      <div class="about-txt">
+        <h1 class="big">Meet, <em>SEKAP</em></h1>
+        <p>a team that believes everyone deserves to experience and understand colors in their own way. Through Unseen Hue, we aim to create a more inclusive digital experience by helping people understand color vision differences while exploring the connection between colors and personality. We believe that seeing colors differently should never limit anyone from experiencing the world in their own way.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="foot">
+    <div><b>Support</b><p>kelompoksekabgacor@gmail.com</p><p>+62 081154125599</p></div>
+    <p class="tagline">Discover the Colors You Don't See, and Explore the World Beyond Your Perspective.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- Colour maths (Machado, Oliveira, Fernandes 2009, linear RGB) ---------- */
+  var MATS = {
+    protan: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+    deutan: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881],
+    tritan: [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900]
+  };
+  var IDENT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  var NAMES = { deutan: 'green-blind', protan: 'red-blind', tritan: 'blue-blind' };
+  var toLin = new Float32Array(256);
+  for (var i = 0; i < 256; i++) { var c = i / 255; toLin[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  var TBL = 4096, toSrgb = new Uint8ClampedArray(TBL + 1);
+  for (var j = 0; j <= TBL; j++) { var v = j / TBL; toSrgb[j] = Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055) * 255); }
+  function enc(x) { return toSrgb[Math.max(0, Math.min(TBL, (x * TBL) | 0))]; }
+
+  function process(d, type, sev, mode) {
+    var m = MATS[type].map(function (val, k) { return IDENT[k] + sev * (val - IDENT[k]); });
+    var assist = mode === 'assist';
+    for (var p = 0; p < d.length; p += 4) {
+      var r = toLin[d[p]], g = toLin[d[p + 1]], b = toLin[d[p + 2]];
+      var sr = m[0] * r + m[1] * g + m[2] * b, sg = m[3] * r + m[4] * g + m[5] * b, sb = m[6] * r + m[7] * g + m[8] * b;
+      if (!assist) { d[p] = enc(sr); d[p + 1] = enc(sg); d[p + 2] = enc(sb); }
+      else {
+        var er = r - sr, eg = g - sg, eb = b - sb, nr = r, ng = g, nb = b;
+        if (type === 'tritan') { nr += 0.7 * eb; ng += 0.7 * eb; }
+        else { ng += 0.7 * er + eg; nb += 0.7 * er + eb; }
+        d[p] = enc(nr); d[p + 1] = enc(ng); d[p + 2] = enc(nb);
+      }
+    }
+  }
+
+  /* ---------- Colour Vision Helper ---------- */
+  var base = document.createElement('canvas'), bctx = base.getContext('2d', { willReadFrequently: true });
+  var orig = $('orig'), out = $('out'), octx = orig.getContext('2d'), pctx = out.getContext('2d');
+  var state = { type: 'deutan', mode: 'assist', sev: 80 };
+
+  function render() {
+    if (!base.width) return;
+    if (orig.width !== base.width || orig.height !== base.height) { orig.width = out.width = base.width; orig.height = out.height = base.height; }
+    octx.drawImage(base, 0, 0);
+    var img = bctx.getImageData(0, 0, base.width, base.height);
+    process(img.data, state.type, state.sev / 100, state.mode);
+    pctx.putImageData(img, 0, 0);
+    $('cap').textContent = (state.mode === 'sim' ? 'As seen by ' : 'Adjusted for ') + NAMES[state.type] + ' viewers at ' + state.sev + '%';
+    var s = $('save'); if (!s.hidden) { try { s.href = out.toDataURL('image/png'); } catch (e) {} }
+  }
+  function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function size(w, h) { base.width = w; base.height = h; bctx.fillStyle = '#fff'; bctx.fillRect(0, 0, w, h); }
+
+  function drawDots() {
+    var W = 720, H = 540; size(W, H);
+    var mask = document.createElement('canvas'); mask.width = W; mask.height = H;
+    var mctx = mask.getContext('2d', { willReadFrequently: true });
+    mctx.fillStyle = '#000'; mctx.font = 'bold 470px "Helvetica Neue", Arial, sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+    mctx.fillText('8', W / 2, H / 2 + 20);
+    var md = mctx.getImageData(0, 0, W, H).data, rand = rng(7);
+    var inside = ['#7aa84a', '#98bf5c', '#639338', '#a8c96e'], outside = ['#dd6f48', '#d98a4c', '#c85a3c', '#e59a62'], dots = [];
+    for (var n = 0; n < 9000 && dots.length < 1100; n++) {
+      var rad = 4 + rand() * 8, x = rad + rand() * (W - 2 * rad), y = rad + rand() * (H - 2 * rad), ok = true;
+      for (var k = 0; k < dots.length; k++) { var dx = dots[k][0] - x, dy = dots[k][1] - y, rr = dots[k][2] + rad + 1.5; if (dx * dx + dy * dy < rr * rr) { ok = false; break; } }
+      if (ok) dots.push([x, y, rad]);
+    }
+    dots.forEach(function (d) {
+      var a = md[((d[1] | 0) * W + (d[0] | 0)) * 4 + 3], pal = a > 128 ? inside : outside;
+      bctx.fillStyle = pal[(rand() * pal.length) | 0]; bctx.beginPath(); bctx.arc(d[0], d[1], d[2], 0, 6.2832); bctx.fill();
+    });
+  }
+  function drawChart() {
+    var W = 720, H = 540; size(W, H); var ctx = bctx;
+    ctx.fillStyle = '#1b1f27'; ctx.font = '600 26px "Helvetica Neue", Arial, sans-serif'; ctx.fillText('Weekly sales vs plan', 36, 56);
+    ctx.font = '16px "Helvetica Neue", Arial, sans-serif';
+    ctx.fillStyle = '#d62728'; ctx.fillRect(36, 78, 18, 18); ctx.fillStyle = '#1b1f27'; ctx.fillText('Behind plan', 62, 93);
+    ctx.fillStyle = '#2ca02c'; ctx.fillRect(190, 78, 18, 18); ctx.fillStyle = '#1b1f27'; ctx.fillText('On plan', 216, 93);
+    var vals = [62, 48, 75, 40, 82, 55, 90, 44], x0 = 40, b0 = 470, bw = 46, gap = 20;
+    ctx.strokeStyle = '#c9ced8'; ctx.lineWidth = 1;
+    for (var g = 0; g <= 4; g++) { var yy = b0 - g * 80; ctx.beginPath(); ctx.moveTo(x0 - 6, yy + .5); ctx.lineTo(x0 + 8 * (bw + gap), yy + .5); ctx.stroke(); }
+    vals.forEach(function (val, idx) { var h = val * 3.4; ctx.fillStyle = val >= 60 ? '#2ca02c' : '#d62728'; ctx.fillRect(x0 + idx * (bw + gap), b0 - h, bw, h); });
+    [['#d62728', 150], ['#f2b01e', 225], ['#2ca02c', 300]].forEach(function (L) {
+      ctx.fillStyle = '#2a2f3a'; ctx.fillRect(606, L[1] - 34, 68, 68); ctx.fillStyle = L[0]; ctx.beginPath(); ctx.arc(640, L[1], 24, 0, 6.2832); ctx.fill();
+    });
+  }
+  var SAMPLES = { dots: drawDots, chart: drawChart };
+
+  function bind(id, onPick) {
+    var group = $(id);
+    group.addEventListener('click', function (e) {
+      var btn = e.target.closest('button'); if (!btn || !group.contains(btn)) return;
+      Array.prototype.forEach.call(group.querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      onPick(btn.getAttribute('data-v'));
+    });
+  }
+  function say(t) { $('status').textContent = t || ''; }
+  bind('typeSeg', function (v) { state.type = v; render(); });
+  bind('modeSeg', function (v) { state.mode = v; render(); });
+  bind('sampleSeg', function (v) { say(''); SAMPLES[v](); render(); });
+  $('sev').addEventListener('input', function (e) { state.sev = +e.target.value; $('sevOut').textContent = state.sev + '%'; render(); });
+  $('photo').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    var url = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+      var sc = Math.min(1, 960 / Math.max(im.naturalWidth, im.naturalHeight));
+      base.width = Math.max(1, Math.round(im.naturalWidth * sc)); base.height = Math.max(1, Math.round(im.naturalHeight * sc));
+      bctx.drawImage(im, 0, 0, base.width, base.height); URL.revokeObjectURL(url);
+      Array.prototype.forEach.call($('sampleSeg').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', 'false'); });
+      $('save').hidden = false; say(''); render();
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); say('That file could not be opened. Try a JPG or PNG photo.'); };
+    im.src = url;
+  });
+  drawDots(); render();
+
+  /* ---------- Illustration for result pages (stand-in artwork) ---------- */
+  function drawArt(ctx, w, h) {
+    var rand = rng(21), g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#2c4658'); g.addColorStop(1, '#3f7274'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    var mg = ctx.createRadialGradient(w * .5, h * .28, 4, w * .5, h * .28, h * .28);
+    mg.addColorStop(0, '#fff3b0'); mg.addColorStop(.25, '#f4e6a0'); mg.addColorStop(1, 'rgba(244,230,160,0)'); ctx.fillStyle = mg; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#f6e9a6'; ctx.beginPath(); ctx.arc(w * .5, h * .28, h * .06, 0, 6.2832); ctx.fill();
+    function hill(col, pts) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, h); pts.forEach(function (p) { ctx.lineTo(p[0] * w, p[1] * h); }); ctx.lineTo(w, h); ctx.fill(); }
+    hill('#5d7f8c', [[0, .6], [.12, .4], [.22, .5], [.3, .35], [.4, .55], [.6, .55], [.7, .33], [.82, .5], [.9, .38], [1, .55]]);
+    hill('#7aa0a8', [[0, .7], [.2, .58], [.4, .66], [.6, .62], [.8, .6], [1, .7]]);
+    ctx.fillStyle = '#d9d9a0'; [[.34, .5], [.66, .48]].forEach(function (p) { for (var t = 0; t < 4; t++) ctx.fillRect(p[0] * w - 20 + t * 4, p[1] * h + t * 10, 40 - t * 8, 7); });
+    for (var f = 0; f < 140; f++) { ctx.fillStyle = rand() > .5 ? '#c8453f' : '#a83a3c'; ctx.beginPath(); ctx.arc(w * (.12 + rand() * .76), h * (.66 + rand() * .15), 3 + rand() * 5, 0, 6.2832); ctx.fill(); }
+    for (var c = 0; c < 70; c++) { var cx = w * (.05 + rand() * .9), cy = h * (.72 + rand() * .22), r = h * (.05 + rand() * .08);
+      ctx.fillStyle = rand() > .5 ? '#b6f1ea' : '#e0fbf7'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fill(); }
+    ctx.fillStyle = '#7fc9c8'; ctx.beginPath(); ctx.moveTo(w * .5, h * .38); ctx.bezierCurveTo(w * .42, h * .5, w * .4, h * .68, w * .46, h * .78); ctx.lineTo(w * .58, h * .78); ctx.bezierCurveTo(w * .62, h * .6, w * .56, h * .46, w * .5, h * .38); ctx.fill();
+    ctx.fillStyle = '#f08a8a'; ctx.beginPath(); ctx.moveTo(w * .46, h * .45); ctx.quadraticCurveTo(w * .3, h * .5, w * .26, h * .62); ctx.quadraticCurveTo(w * .4, h * .55, w * .48, h * .52); ctx.fill();
+  }
+  function renderResult(page) {
+    var type = page.getAttribute('data-type'), a = page.querySelector('.art-adj'), o = page.querySelector('.art-org');
+    var ctx = o.getContext('2d'); drawArt(ctx, o.width, o.height);
+    var actx = a.getContext('2d'); drawArt(actx, a.width, a.height);
+    var img = actx.getImageData(0, 0, a.width, a.height); process(img.data, type, 1, 'assist'); actx.putImageData(img, 0, 0);
+  }
+
+  /* ---------- Quiz ---------- */
+  var pick = null;
+  $('opts').addEventListener('click', function (e) {
+    var b = e.target.closest('.opt'); if (!b) return;
+    Array.prototype.forEach.call($('opts').children, function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    pick = b.getAttribute('data-r'); $('hint').textContent = '';
+  });
+  $('next').addEventListener('click', function () {
+    if (!pick) { $('hint').textContent = 'Pick one of the answers first.'; return; }
+    location.hash = '#result-' + pick;
+  });
+
+  /* ---------- Router ---------- */
+  var drawn = {};
+  function route() {
+    var id = (location.hash || '#helper').slice(1), page = $(id);
+    if (!page || !page.classList.contains('page')) { id = 'helper'; page = $('helper'); }
+    Array.prototype.forEach.call(document.querySelectorAll('.page'), function (p) { p.classList.toggle('on', p === page); });
+    document.title = page.getAttribute('data-title');
+    var cur = page.getAttribute('data-nav');
+    Array.prototype.forEach.call(document.querySelectorAll('.nav a[data-nav]'), function (a) {
+      if (a.getAttribute('data-nav') === cur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (page.hasAttribute('data-type') && !drawn[id]) { renderResult(page); drawn[id] = 1; }
+    if (id === 'quiz') { pick = null; $('hint').textContent = ''; Array.prototype.forEach.call($('opts').children, function (x) { x.setAttribute('aria-pressed', 'false'); }); }
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
